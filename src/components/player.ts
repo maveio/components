@@ -182,6 +182,7 @@ export class Player extends MaveElement {
   _previousControls?: string[];
 
   @property({ attribute: 'audiotracks' }) audioTracks?: 'auto' | 'on' | 'off';
+  @property({ attribute: 'audioadjustments' }) audioAdjustments?: 'auto' | 'on' | 'off';
 
   @property({ reflect: true }) title = '';
   @property() subtitle?: string;
@@ -300,17 +301,24 @@ export class Player extends MaveElement {
   #loudSounds?: LoudSounds;
   #audioProcessingFailed = false;
 
+  get #audioTrackControlEnabled() {
+    return this.controls.includes('audiotracks') || this.controls.includes('full');
+  }
+
   get #showAudioTracks() {
     return (
       this.audioTracks !== 'off' &&
-      (this.controls.includes('audiotracks') || this.controls.includes('full')) &&
+      this.#audioTrackControlEnabled &&
       this._audioTrackCount > (this.audioTracks === 'on' ? 0 : 1)
     );
   }
 
   get #canReduceLoudSounds() {
     return (
-      this.controls.includes('audioadjustments') &&
+      this.audioAdjustments !== 'off' &&
+      (this.#showAudioTracks ||
+        this.controls.includes('audioadjustments') ||
+        (this.audioAdjustments === 'on' && this.#audioTrackControlEnabled)) &&
       this.audioTracks !== 'off' &&
       !!this._videoElement &&
       this._embedObj?.video.audio !== false &&
