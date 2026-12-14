@@ -148,11 +148,19 @@ Use `<mave-audio>` to play audio uploads or the audio tracks of a video:
 
 You can customize the appearance with themes and use `type="wave"` to show a waveform. The `<mave-player>` component also automatically shows an audio player for audio-only uploads.
 
-Add `audioadjustments` explicitly to offer **Reduce Loud Sounds** in the audio menu.
-Neither the default controls nor `full` includes it. Use `audiotracks` or `full`
-alongside it to show available track choices in the same menu.
+On supported browsers, the audio menu offers **Reduce Loud Sounds** whenever
+track selection is visible. The `audioadjustments` attribute controls visibility.
+
+| Value | Behavior |
+| --- | --- |
+| `auto` (default) | Show the option in an existing audio menu or when the controls include `audioadjustments`. |
+| `on` | Also show the option for a single track with `full` or `audiotracks` controls. |
+| `off` | Hide the option while keeping track selection available. |
+
+Use `audiotracks="off"` to hide the whole menu.
 
 ```html
+<mave-player embed="{embed id}" audioadjustments="off"></mave-player>
 <mave-player embed="{embed id}" controls="full audioadjustments"></mave-player>
 ```
 

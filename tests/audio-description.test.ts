@@ -200,10 +200,13 @@ it('toggles compression independently of the selected audio track and reuses the
   const { player, menu } = await mount();
   const option = () =>
     menu.shadowRoot!.querySelector<HTMLElement>('[role="menuitemcheckbox"]')!;
+  expect(option().getAttribute('aria-checked')).toBe('false');
+  player.controls = 'play volume';
+  await player.updateComplete;
   expect(option()).toBeNull();
   player.controls = 'audiotracks';
   await player.updateComplete;
-  expect(option()).toBeNull();
+  expect(option().getAttribute('aria-checked')).toBe('false');
   player.controls = 'audioadjustments';
   await player.updateComplete;
   expect(menu.shadowRoot!.querySelector('[role="menuitemradio"]')).toBeNull();
@@ -237,9 +240,11 @@ it('toggles compression independently of the selected audio track and reuses the
   expect(dry.gain.setTargetAtTime).toHaveBeenCalledWith(1, 1, 0.005);
   option().click();
   expect(source).toHaveBeenCalledTimes(1);
-  player.controls = 'full';
+  player.setAttribute('audioadjustments', 'off');
   await player.updateComplete;
   expect(option()).toBeNull();
+  expect(menu.shadowRoot!.querySelectorAll('[role="menuitemradio"]')).toHaveLength(3);
+  expect(menu.selected).toBe('1');
   expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 1, 0.005);
 });
 
@@ -254,8 +259,18 @@ it('offers only the toggle for a single track and respects control visibility', 
       ?.style.getPropertyValue('--media-audio-track-menu-button-display');
   };
   expect(await visibility()).toBe('none');
-  player.controls = 'play audiotracks';
+  player.setAttribute('audioadjustments', 'on');
+  expect(await visibility()).toBe('flex');
+  player.controls = 'play volume';
   expect(await visibility()).toBe('none');
+  player.controls = 'play audiotracks';
+  expect(await visibility()).toBe('flex');
+  player.setAttribute('audioadjustments', 'auto');
+  expect(await visibility()).toBe('none');
+  player.audioTracks = 'on';
+  expect(await visibility()).toBe('flex');
+  expect(menu.shadowRoot?.querySelector('[role="menuitemcheckbox"]')).toBeTruthy();
+  player.audioTracks = 'auto';
   player.controls = 'play audiotracks audioadjustments';
   expect(await visibility()).toBe('flex');
   expect(menu.shadowRoot?.querySelectorAll('[role="menuitemcheckbox"]')).toHaveLength(1);
