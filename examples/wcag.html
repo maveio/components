@@ -368,7 +368,7 @@
       <p class="eyebrow">WCAG-focused examples</p>
       <h1>Accessible media patterns for mave-player</h1>
       <p class="lead">
-        A focused set of examples for audio track selection, captions, and transcripts. These patterns
+        A focused set of examples for audio tracks, audio adjustments, captions, and transcripts. These patterns
         map to common WCAG checkpoints and are ready to reuse in demos or docs.
       </p>
       <div class="pill-row" role="radiogroup" aria-label="Theme selector">
@@ -396,17 +396,18 @@
     <section id="audio-tracks" class="card reveal" style="--delay: 0.05s;">
       <div>
         <span class="tag">WCAG 1.2.1 and 1.2.3</span>
-        <h2>Audio track selection</h2>
+        <h2>Audio tracks and adjustments</h2>
         <p class="muted">
-          When multiple tracks exist, the audio track menu stays visible and lets users switch between
-          language or description tracks.
+          Open the audio menu to choose a track. Under Audio Adjustments, turn on
+          <strong>Reduce Loud Sounds</strong> to soften louder passages. Replay the same passage
+          with the option off to compare.
         </p>
       </div>
 
       <div class="card-grid split">
         <div class="player-shell">
           <mave-player class="player" embed="ubg50LeDE9v86ye" theme="dolphin" color="#f6ead9" subtitles="en"
-            audiotracks="on" controls="play time rate seek volume audiotracks fullscreen subtitles airplay cast"
+            audiotracks="on" controls="play time rate seek volume audiotracks audioadjustments fullscreen subtitles airplay cast"
             style="display: block; width: 100%; background: url(&quot;https://space-ubg50.video-dns.com/LeDE9v86ye/v8/thumbnail.jpg?e=1762510175&quot;) center center / contain no-repeat; aspect-ratio: 16 / 9;"></mave-player>
         </div>
         <div class="card-meta">
@@ -415,14 +416,15 @@
             <ul>
               <li>Audio track menu is reachable by keyboard.</li>
               <li>Track names are descriptive (language or role).</li>
-              <li>Switching tracks does not reset playback.</li>
+              <li>Switching tracks keeps the playback position and the audio adjustment.</li>
+              <li>Reduce Loud Sounds starts unchecked. Use Space or Enter to toggle it.</li>
             </ul>
           </div>
           <div>
             <h3>Attributes in use</h3>
             <p class="muted">
               <code>audiotracks="on"</code>
-              <code>controls="... audiotracks ..."</code>
+              <code>controls="... audiotracks audioadjustments ..."</code>
               <code>color="#f6ead9"</code>
             </p>
           </div>
@@ -535,7 +537,7 @@
 
   <script crossorigin type="module">
     import { Player, Text, setConfig } from "../dist/index.js";
-    setConfig({ enabled: false });
+    setConfig({ metrics: { enabled: false } });
 
     const themeButtons = Array.from(document.querySelectorAll('[data-theme-select]'));
     const players = Array.from(document.querySelectorAll('mave-player'));

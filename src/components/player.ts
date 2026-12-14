@@ -32,10 +32,12 @@ import {
   waveformPeaks,
 } from '../utils/audio';
 import { LanguageController, localized, msg } from '../utils/localization';
+import { LoudSounds } from '../utils/loud_sounds';
 import { MaveElement } from '../utils/mave_element';
 import { subtitleCueContent } from '../utils/subtitle_cues';
 import { fitSubtitleText, observeSubtitleLayout } from '../utils/subtitle_layout';
 import { videoEvents } from '../utils/video_events';
+import type { MaveAudioTrackMenu } from './audio-track-menu';
 
 type ControlColors = {
   bg: string;
@@ -65,11 +67,6 @@ type AudioTrackMenuOption = {
   label: string;
   language?: string;
   enabled?: boolean;
-};
-
-type AudioTrackMenuElement = Element & {
-  tracks?: AudioTrackMenuOption[];
-  selected?: string;
 };
 
 type NativeMediaAudioTrack = {
@@ -300,6 +297,68 @@ export class Player extends MaveElement {
 
   private _subtitlesText?: HTMLElement;
   private _subtitleLayoutCleanup?: () => void;
+  #loudSounds?: LoudSounds;
+  #audioProcessingFailed = false;
+
+  get #showAudioTracks() {
+    return (
+      this.audioTracks !== 'off' &&
+      (this.controls.includes('audiotracks') || this.controls.includes('full')) &&
+      this._audioTrackCount > (this.audioTracks === 'on' ? 0 : 1)
+    );
+  }
+
+  get #canReduceLoudSounds() {
+    return (
+      this.controls.includes('audioadjustments') &&
+      this.audioTracks !== 'off' &&
+      !!this._videoElement &&
+      this._embedObj?.video.audio !== false &&
+      !this.#audioProcessingFailed &&
+      typeof AudioContext === 'function' &&
+      (!this.#hlsPath || !!this.hls)
+    );
+  }
+
+  #toggleLoudSounds = () => {
+    if (!this._videoElement || !this.#canReduceLoudSounds) return;
+    try {
+      this.#loudSounds ??= new LoudSounds(this._videoElement);
+      this.#resumeAudio();
+      this.#loudSounds.setEnabled(!this.#loudSounds.enabled);
+    } catch {
+      this.#audioProcessingFailed = true;
+      this.requestUpdate();
+    }
+    this.#syncLoudSounds();
+  };
+
+  #resumeAudio() {
+    const context = this.#loudSounds?.context;
+    if (context && context.state !== 'running') {
+      void context.resume().catch(() => {
+        if (context === this.#loudSounds?.context) {
+          this.#loudSounds.setEnabled(false);
+          this.#syncLoudSounds();
+        }
+      });
+    }
+  }
+
+  #syncLoudSounds() {
+    const option = this.#canReduceLoudSounds
+      ? {
+          enabled: !!this.#loudSounds?.enabled,
+          toggle: this.#toggleLoudSounds,
+          showTracks: this.#showAudioTracks,
+        }
+      : undefined;
+    if (!option && this.#loudSounds?.enabled && !this._previousControls) {
+      this.#loudSounds.setEnabled(false);
+    }
+    for (const menu of this.#audioMenus) menu.loudSounds = option;
+  }
+
   private _audioTrackCount = 0;
   private _cleanupHlsAudioTracks?: () => void;
   private _cleanupHlsSources?: () => void;
@@ -906,6 +965,7 @@ export class Player extends MaveElement {
 
   connectedCallback(): void {
     super.connectedCallback();
+    this.#resumeAudio();
     this.languageController.locale = this.locale;
     this.loadTheme();
     this.#syncHostLayout();
@@ -958,6 +1018,7 @@ export class Player extends MaveElement {
 
   protected updated(changedProperties: PropertyValues) {
     super.updated(changedProperties);
+    this.#syncLoudSounds();
 
     if (
       changedProperties.has('controls') ||
@@ -998,6 +1059,7 @@ export class Player extends MaveElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    void this.#loudSounds?.context.suspend();
     this.#clearSubtitleLayout();
     this.removeEventListener(
       MediaUIEvents.MEDIA_PLAY_REQUEST,
@@ -1566,6 +1628,9 @@ export class Player extends MaveElement {
       const nextVideoElement = videoElement as HTMLMediaElement;
 
       if (this._videoElement && this._videoElement !== nextVideoElement) {
+        void this.#loudSounds?.context.close();
+        this.#loudSounds = undefined;
+        this.#audioProcessingFailed = false;
         this._intersectionObserver.unobserve(
           this._videoElement.tagName === 'AUDIO' ? this : this._videoElement,
         );
@@ -1592,7 +1657,10 @@ export class Player extends MaveElement {
 
       videoEvents.forEach((event) => {
         this._videoElement?.addEventListener(event, (e) => {
-          if (event == 'play') this.#videoPlayed();
+          if (event == 'play') {
+            this.#resumeAudio();
+            this.#videoPlayed();
+          }
           if (event == 'playing') this.#hidePosterSurfaces();
           if (event == 'ended') this.#showEndscreen();
 
@@ -1764,6 +1832,7 @@ export class Player extends MaveElement {
       this.#resetHlsAudioTracks();
       if (this.#srcPath) this._videoElement.src = this.#srcPath;
       if (this.isAudio) this.#queueAudioTrackSetup();
+      this.requestUpdate();
       if (Config.metrics.enabled)
         this._metricsInstance = new Metrics(this._videoElement, this.embed, {
           component: this.isAudio ? 'audio' : 'player',
@@ -2479,8 +2548,26 @@ export class Player extends MaveElement {
     return Math.max(1, Math.min(10, duration / 100));
   }
 
+  // Themes can expose the same menu in the control bar and in settings.
+  get #audioMenus() {
+    return (
+      this.#mediaChromeRoot?.querySelectorAll<MaveAudioTrackMenu>(
+        'mave-audio-track-menu',
+      ) ?? []
+    );
+  }
+
+  #listenForAudioTrackRequests(listener: EventListener) {
+    const menus = this.#audioMenus;
+    const event = MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST;
+    for (const menu of menus) menu.addEventListener(event, listener);
+    return () => {
+      for (const menu of menus) menu.removeEventListener(event, listener);
+    };
+  }
+
   #getAudioTrackElements(): {
-    menu: AudioTrackMenuElement | null;
+    menu: MaveAudioTrackMenu | null;
     button: Element | null;
   } {
     const root = this.#mediaChromeRoot;
@@ -2489,7 +2576,7 @@ export class Player extends MaveElement {
     }
 
     return {
-      menu: root.querySelector('mave-audio-track-menu') as AudioTrackMenuElement,
+      menu: root.querySelector('mave-audio-track-menu') as MaveAudioTrackMenu,
       button: root.querySelector('mave-audio-track-menu-button'),
     };
   }
@@ -2562,18 +2649,12 @@ export class Player extends MaveElement {
         }
       };
 
-      menu.addEventListener(
-        MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST,
-        onAudioTrackRequest as EventListener,
-      );
+      const unlisten = this.#listenForAudioTrackRequests(onAudioTrackRequest);
       this.hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, onAudioTracksUpdated);
       this.hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, onAudioTrackSwitched);
 
       this._cleanupHlsAudioTracks = () => {
-        menu.removeEventListener(
-          MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST,
-          onAudioTrackRequest as EventListener,
-        );
+        unlisten();
         this.hls?.off(Hls.Events.AUDIO_TRACKS_UPDATED, onAudioTracksUpdated);
         this.hls?.off(Hls.Events.AUDIO_TRACK_SWITCHED, onAudioTrackSwitched);
       };
@@ -2647,10 +2728,7 @@ export class Player extends MaveElement {
         this.#selectNativeAudioTrack(audioTracks, selectedTrack);
       };
 
-      menu.addEventListener(
-        MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST,
-        onAudioTrackRequest as EventListener,
-      );
+      const unlisten = this.#listenForAudioTrackRequests(onAudioTrackRequest);
       video.addEventListener('loadstart', setup);
       video.addEventListener('loadedmetadata', setup);
       audioTracks?.addEventListener('addtrack', sync);
@@ -2658,10 +2736,7 @@ export class Player extends MaveElement {
       audioTracks?.addEventListener('change', sync);
 
       this._cleanupNativeAudioTracks = () => {
-        menu.removeEventListener(
-          MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST,
-          onAudioTrackRequest as EventListener,
-        );
+        unlisten();
         video.removeEventListener('loadstart', setup);
         video.removeEventListener('loadedmetadata', setup);
         audioTracks?.removeEventListener('addtrack', sync);
@@ -2707,9 +2782,9 @@ export class Player extends MaveElement {
         media.src = this.#audioSrcPath!;
         this.#setupManifestAudioTracks();
       };
-      menu.addEventListener(MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST, select);
+      const unlisten = this.#listenForAudioTrackRequests(select);
       this._cleanupNativeAudioTracks = () => {
-        menu.removeEventListener(MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST, select);
+        unlisten();
         if (restorePlayback) media.removeEventListener('loadedmetadata', restorePlayback);
       };
       this._currentAudioTrackMenu = menu;
@@ -2818,22 +2893,15 @@ export class Player extends MaveElement {
       return;
     }
 
-    if (!list.length) {
-      menu.tracks = [];
-      menu.selected = undefined;
-
-      this._audioTrackCount = 0;
-      this.requestUpdate();
-      return;
-    }
-
-    if (!list.some((track) => track.enabled) && list.length) {
+    if (list.length && !list.some((track) => track.enabled)) {
       list[0].enabled = true;
     }
 
-    const enabledTrack = list.find((track) => track.enabled) ?? list[0];
-    menu.tracks = list;
-    menu.selected = enabledTrack?.id;
+    const enabledTrack = list.find((track) => track.enabled);
+    for (const audioMenu of this.#audioMenus) {
+      audioMenu.tracks = list;
+      audioMenu.selected = enabledTrack?.id;
+    }
     this._audioTrackCount = list.length;
     this.requestUpdate();
   }
@@ -2856,6 +2924,7 @@ export class Player extends MaveElement {
           'seek',
           'volume',
           'audiotracks',
+          'audioadjustments',
           'fullscreen',
           'subtitles',
           'rate',
@@ -2974,18 +3043,7 @@ export class Player extends MaveElement {
       style['--media-mute-button-display'] = 'flex';
     }
 
-    const audioTrackCount = this._audioTrackCount ?? 0;
-    const audioTracksControlEnabled =
-      this.controls.includes('audiotracks') || this.controls.includes('full');
-
-    const audioTracksPreference = this.audioTracks ?? 'auto';
-    let audioTracksVisible = audioTracksControlEnabled && audioTrackCount > 1;
-
-    if (audioTracksPreference === 'off') {
-      audioTracksVisible = false;
-    } else if (audioTracksPreference === 'on') {
-      audioTracksVisible = audioTracksControlEnabled && audioTrackCount > 0;
-    }
+    const audioTracksVisible = this.#showAudioTracks || this.#canReduceLoudSounds;
 
     style['--media-audio-track-menu-button-display'] = audioTracksVisible
       ? 'flex'

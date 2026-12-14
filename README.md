@@ -148,6 +148,18 @@ Use `<mave-audio>` to play audio uploads or the audio tracks of a video:
 
 You can customize the appearance with themes and use `type="wave"` to show a waveform. The `<mave-player>` component also automatically shows an audio player for audio-only uploads.
 
+Add `audioadjustments` explicitly to offer **Reduce Loud Sounds** in the audio menu.
+Neither the default controls nor `full` includes it. Use `audiotracks` or `full`
+alongside it to show available track choices in the same menu.
+
+```html
+<mave-player embed="{embed id}" controls="full audioadjustments"></mave-player>
+```
+
+The option starts off and applies to the current player, including when switching
+languages or audio description tracks. It uses Web Audio for local playback with
+hls.js or direct media files. Native HLS playback is excluded.
+
 ### Clip
 
 ```html

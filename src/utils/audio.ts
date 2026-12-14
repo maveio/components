@@ -97,7 +97,7 @@ export function audioControls(controls: string[]) {
     seek: enabled('seek'),
     volume: enabled('volume'),
     subtitles: enabled('subtitles'),
-    audiotracks: enabled('audiotracks'),
+    audiotracks: enabled('audiotracks') || enabled('audioadjustments', false),
     rate: enabled('rate', false),
     airplay: enabled('airplay', false),
     thumbnail: !none && controls.includes('thumbnail'),

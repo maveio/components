@@ -8,6 +8,8 @@ import { MediaChromeMenuButton } from 'media-chrome/dist/menu/media-chrome-menu-
 import { t } from 'media-chrome/dist/utils/i18n.js';
 import { globalThis as serverSafeGlobal } from 'media-chrome/dist/utils/server-safe-globals.js';
 
+type LoudSoundsOption = { enabled: boolean; toggle: () => void; showTracks: boolean };
+
 type AudioTrackOption = {
   id: string;
   label: string;
@@ -21,8 +23,48 @@ const audioTrackIcon = /*html*/ `<svg aria-hidden="true" viewBox="0 0 24 24">
 </svg>`;
 
 export class MaveAudioTrackMenu extends MediaChromeMenu {
+  static override getTemplateHTML = (attrs: Record<string, string>) => /*html*/ `
+    ${MediaChromeMenu.getTemplateHTML(attrs)}
+    <style>
+      slot:not([name]):has([role="menuitemcheckbox"]) {
+        background: var(--mave-control-bg, rgb(20 20 24 / 88%));
+        border-radius: var(--media-menu-border-radius, 8px);
+      }
+      .section {
+        margin: 0 1rem;
+        padding-block: .3em .1em;
+        font-size: .86em;
+        font-weight: 600;
+        line-height: 1.5;
+        opacity: .8;
+      }
+      [role="menuitemradio"] + .section {
+        margin-top: .35em;
+        padding-top: .7em;
+        border-top: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+      }
+    </style>
+  `;
+
   #tracks: AudioTrackOption[] = [];
   #selectedId?: string;
+  #toggle?: ReturnType<typeof createMenuItem>;
+  #loudSounds?: LoudSoundsOption;
+
+  set loudSounds(option: LoudSoundsOption | undefined) {
+    const changed = option?.showTracks !== this.#loudSounds?.showTracks;
+    this.#loudSounds = option;
+    if (changed) this.#renderOptions();
+    else if (this.#toggle) this.#toggle.checked = !!option?.enabled;
+  }
+
+  override handleSelect(event: MouseEvent | KeyboardEvent) {
+    if (this.#toggle && event.composedPath().includes(this.#toggle)) {
+      this.#loudSounds?.toggle();
+      return;
+    }
+    super.handleSelect(event);
+  }
 
   get tracks(): AudioTrackOption[] {
     return this.#tracks;
@@ -59,17 +101,42 @@ export class MaveAudioTrackMenu extends MediaChromeMenu {
     if (!slot) return;
     slot.textContent = '';
 
-    for (const track of this.#tracks) {
+    const section = (id: string, label: string) => {
+      const title = document.createElement('div');
+      title.className = 'section';
+      title.id = id;
+      title.textContent = label;
+      title.setAttribute('aria-hidden', 'true');
+      slot.append(title);
+    };
+    const tracks = this.#loudSounds && !this.#loudSounds.showTracks ? [] : this.#tracks;
+    if (this.#loudSounds && tracks.length) section('audio-track', 'Audio Track');
+    for (const track of tracks) {
       const item = createMenuItem({
         type: 'radio',
         text: track.label ?? track.language ?? '',
         value: track.id,
         checked: !!track.enabled,
       });
+      if (this.#loudSounds) item.setAttribute('aria-describedby', 'audio-track');
       item.prepend(createIndicator(this, 'checked-indicator'));
       slot.append(item);
     }
 
+    this.#toggle = undefined;
+    if (this.#loudSounds) {
+      section('audio-adjustments', 'Audio Adjustments');
+      const item = createMenuItem({
+        type: 'checkbox',
+        text: 'Reduce Loud Sounds',
+        value: 'reduce-loud-sounds',
+        checked: this.#loudSounds.enabled,
+      });
+      item.setAttribute('aria-describedby', 'audio-adjustments');
+      item.prepend(createIndicator(this, 'checked-indicator'));
+      slot.append(item);
+      this.#toggle = item;
+    }
     this.#syncSelection();
   }
 
@@ -87,7 +154,7 @@ export class MaveAudioTrackMenu extends MediaChromeMenu {
       this.querySelectorAll('media-chrome-menu-item');
 
     for (const item of Array.from(items)) {
-      if ('checked' in item && 'value' in item) {
+      if (item !== this.#toggle && 'checked' in item && 'value' in item) {
         item.checked = item.value === nextSelectedId;
       }
     }
