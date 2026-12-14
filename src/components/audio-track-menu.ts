@@ -26,10 +26,6 @@ export class MaveAudioTrackMenu extends MediaChromeMenu {
   static override getTemplateHTML = (attrs: Record<string, string>) => /*html*/ `
     ${MediaChromeMenu.getTemplateHTML(attrs)}
     <style>
-      slot:not([name]):has([role="menuitemcheckbox"]) {
-        background: var(--mave-control-bg, rgb(20 20 24 / 88%));
-        border-radius: var(--media-menu-border-radius, 8px);
-      }
       .section {
         margin: 0 1rem;
         padding-block: .3em .1em;
