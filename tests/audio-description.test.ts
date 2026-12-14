@@ -16,6 +16,7 @@ customElements.define(
   class extends LitElement {
     render() {
       return html`<mave-audio-track-menu></mave-audio-track-menu>
+        <mave-audio-track-menu slot="submenu"></mave-audio-track-menu>
         <mave-audio-track-menu-button></mave-audio-track-menu-button>`;
     }
   },
@@ -130,7 +131,7 @@ afterEach(() => {
   Object.assign(Config.metrics, originalMetrics);
 });
 
-async function mount() {
+async function mount(expectedTracks = 3) {
   const player = document.createElement('mave-player');
   player.embed = 'aaaaabbbbbccccc';
   document.body.append(player);
@@ -139,7 +140,7 @@ async function mount() {
     menu = player.shadowRoot
       ?.querySelector('theme-audio-description-test')
       ?.shadowRoot?.querySelector('mave-audio-track-menu') as MaveAudioTrackMenu;
-    expect(menu?.tracks).toHaveLength(3);
+    expect(menu?.tracks).toHaveLength(expectedTracks);
   });
   return { player, menu: menu! };
 }
@@ -171,4 +172,94 @@ it('does not automatically enable descriptions from the removed AD toggle prefer
   const { menu } = await mount();
   expect(selected).toBe(0);
   expect(menu.selected).toBe('0');
+});
+
+it('toggles compression independently of the selected audio track and reuses the source', async () => {
+  const gain = () => ({ connect: vi.fn(), gain: { setTargetAtTime: vi.fn() } });
+  const dry = gain();
+  const wet = gain();
+  const source = vi.fn(() => ({ connect: vi.fn() }));
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      currentTime = 1;
+      createMediaElementSource = source;
+      createGain = vi.fn().mockReturnValueOnce(dry).mockReturnValueOnce(wet);
+      createDynamicsCompressor = () => ({
+        connect: vi.fn(),
+        threshold: {},
+        knee: {},
+        ratio: {},
+        attack: {},
+        release: {},
+      });
+      suspend = vi.fn();
+    },
+  );
+  const { player, menu } = await mount();
+  const option = () =>
+    menu.shadowRoot!.querySelector<HTMLElement>('[role="menuitemcheckbox"]')!;
+  expect(option()).toBeNull();
+  player.controls = 'audiotracks';
+  await player.updateComplete;
+  expect(option()).toBeNull();
+  player.controls = 'audioadjustments';
+  await player.updateComplete;
+  expect(menu.shadowRoot!.querySelector('[role="menuitemradio"]')).toBeNull();
+  expect(option().getAttribute('aria-checked')).toBe('false');
+  player.controls = 'full audioadjustments';
+  await player.updateComplete;
+  expect(source).not.toHaveBeenCalled();
+  expect(
+    Array.from(menu.shadowRoot!.querySelectorAll('.section'), (el) => el.textContent),
+  ).toEqual(['Audio Track', 'Audio Adjustments']);
+  expect(option().textContent).toContain('Reduce Loud Sounds');
+  option().click();
+  expect(option().getAttribute('aria-checked')).toBe('true');
+  expect(selected).toBe(0);
+  expect(wet.gain.setTargetAtTime).toHaveBeenCalledWith(0.4, 1, 0.005);
+  const submenu = menu.nextElementSibling as MaveAudioTrackMenu;
+  expect(submenu.tracks).toHaveLength(3);
+  expect(
+    submenu.shadowRoot
+      ?.querySelector('[role="menuitemcheckbox"]')
+      ?.getAttribute('aria-checked'),
+  ).toBe('true');
+  submenu.dispatchEvent(
+    new CustomEvent(MediaUIEvents.MEDIA_AUDIO_TRACK_REQUEST, { detail: '1' }),
+  );
+  expect(menu.selected).toBe('1');
+  expect(option().getAttribute('aria-checked')).toBe('true');
+  option().click();
+  expect(option().getAttribute('aria-checked')).toBe('false');
+  expect(selected).toBe(1);
+  expect(dry.gain.setTargetAtTime).toHaveBeenCalledWith(1, 1, 0.005);
+  option().click();
+  expect(source).toHaveBeenCalledTimes(1);
+  player.controls = 'full';
+  await player.updateComplete;
+  expect(option()).toBeNull();
+  expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 1, 0.005);
+});
+
+it('offers only the toggle for a single track and respects control visibility', async () => {
+  vi.stubGlobal('AudioContext', class {});
+  vi.spyOn(Hls.prototype, 'audioTracks', 'get').mockReturnValue([tracks[0]] as never);
+  const { player, menu } = await mount(1);
+  const visibility = async () => {
+    await player.updateComplete;
+    return player.shadowRoot
+      ?.querySelector<HTMLElement>('theme-audio-description-test')
+      ?.style.getPropertyValue('--media-audio-track-menu-button-display');
+  };
+  expect(await visibility()).toBe('none');
+  player.controls = 'play audiotracks';
+  expect(await visibility()).toBe('none');
+  player.controls = 'play audiotracks audioadjustments';
+  expect(await visibility()).toBe('flex');
+  expect(menu.shadowRoot?.querySelectorAll('[role="menuitemcheckbox"]')).toHaveLength(1);
+  expect(menu.shadowRoot?.querySelectorAll('[role="menuitemradio"]')).toHaveLength(0);
+  player.audioTracks = 'off';
+  expect(await visibility()).toBe('none');
 });

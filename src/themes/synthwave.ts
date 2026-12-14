@@ -2,6 +2,7 @@
 // @ts-nocheck
 
 import { createAudioTheme } from './audio';
+import { subtitleHeadingStyles } from './subtitle-heading';
 
 export function build(name, LitElement, html, css) {
   class Theme extends createAudioTheme(LitElement, html, css, 'synthwave') {
@@ -583,7 +584,7 @@ export function build(name, LitElement, html, css) {
       }
     `;
 
-    static styles = [this.themeStyles, super.styles];
+    static styles = [this.themeStyles, subtitleHeadingStyles(css), super.styles];
 
     render() {
       if (this.audio) return this.renderAudio();
@@ -762,7 +763,9 @@ export function build(name, LitElement, html, css) {
             </svg>
           </div>
         </mave-captions-menu-button>
-        <media-captions-menu hidden anchor="mave-captions"></media-captions-menu>
+        <media-captions-menu hidden anchor="mave-captions">
+          <span slot="header">Subtitles</span>
+        </media-captions-menu>
         <mave-audio-track-menu hidden anchor="mave-audio-tracks"></mave-audio-track-menu>
         <mave-audio-track-menu-button id="mave-audio-tracks" aria-expanded="false">
           <div slot="icon">
@@ -804,7 +807,9 @@ export function build(name, LitElement, html, css) {
             style="display: var(--mave-captions-menu-button-display, flex);"
           >
             <span>Captions</span>
-            <media-captions-menu slot="submenu" hidden></media-captions-menu>
+            <media-captions-menu slot="submenu" hidden>
+              <span slot="title">Subtitles</span>
+            </media-captions-menu>
           </media-settings-menu-item>
           <media-settings-menu-item
             style="display: var(--media-audio-track-menu-button-display, none);"
