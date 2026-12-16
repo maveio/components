@@ -1,4 +1,6 @@
 import type { css as CSS, html as HTML, LitElement as Element } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { t } from 'media-chrome/dist/utils/i18n.js';
 
 /** Adds an audio layout to the existing themes, keeping their controls and styling. */
 export function createAudioTheme(
@@ -9,6 +11,7 @@ export function createAudioTheme(
 ): typeof Element {
   return class AudioTheme extends LitElement {
     static properties = {
+      lang: { type: String },
       audio: { type: Boolean, reflect: true },
       type: { reflect: true },
       thumbnail: { type: Boolean },
@@ -396,6 +399,12 @@ export function createAudioTheme(
     }
     protected updated(changed: Map<PropertyKey, unknown>) {
       super.updated(changed);
+      // Media Chrome sets the region name only when it connects.
+      if (changed.has('lang') || changed.has('audio')) {
+        this.shadowRoot
+          ?.querySelector('media-controller')
+          ?.setAttribute('aria-label', t(this.audio ? 'audio player' : 'video player'));
+      }
       if (changed.has('type') || changed.has('waveform')) this.syncProgress();
     }
     connectedCallback() {
@@ -453,12 +462,19 @@ export function createAudioTheme(
       </div>`;
     }
 
+    // Some controls cache their menu items at creation. Rebuild only the
+    // controls on language changes, keeping the controller and media attached.
+    localizedControls() {
+      return keyed(this.lang, this.renderControls());
+    }
+
     renderControls() {
       return html``;
     }
 
     renderAudio() {
       return html`<media-controller
+        lang=${this.lang || 'en'}
         audio
         noautohide
         novolumepref
@@ -478,8 +494,8 @@ export function createAudioTheme(
           </div>
         </div>
         <div class=${`audio-controls ${theme}`}>
-          ${theme === 'synthwave' ? this.renderAudioTimeline() : ''}
-          ${this.renderControls()}
+          ${theme === 'synthwave' ? keyed(this.lang, this.renderAudioTimeline()) : ''}
+          ${this.localizedControls()}
         </div>
         <div id="subtitles_text" noautohide></div>
       </media-controller>`;

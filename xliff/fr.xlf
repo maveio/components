@@ -54,6 +54,74 @@
   <source>unable to load this video</source>
   <target>Impossible de charger cette vidéo</target>
 </trans-unit>
+<trans-unit id="s711d047dea682c1a">
+  <source>Audio Track</source>
+  <target>Piste audio</target>
+</trans-unit>
+<trans-unit id="s3b4f8f43d5588d51">
+  <source>Audio Adjustments</source>
+  <target>Réglages audio</target>
+</trans-unit>
+<trans-unit id="s3fdc6fab27f15447">
+  <source>Reduce Loud Sounds</source>
+  <target>Réduire les sons forts</target>
+</trans-unit>
+<trans-unit id="sf0cef937805c36a3">
+  <source>Could not load videos.</source>
+  <target>Impossible de charger les vidéos.</target>
+</trans-unit>
+<trans-unit id="scd1dd6ff53d0d01a">
+  <source>Try again</source>
+  <target>Réessayer</target>
+</trans-unit>
+<trans-unit id="sd635b53e40b0eb61">
+  <source>Loading videos…</source>
+  <target>Chargement des vidéos…</target>
+</trans-unit>
+<trans-unit id="sb4942c8563d01d6a">
+  <source>audio failed to process</source>
+  <target>Échec du traitement audio</target>
+</trans-unit>
+<trans-unit id="s81f7611acc53fea6">
+  <source>preparing your audio...</source>
+  <target>Préparation audio en cours...</target>
+</trans-unit>
+<trans-unit id="s9e85800d3700e31c">
+  <source>Track</source>
+  <target>Piste</target>
+</trans-unit>
+<trans-unit id="s1ee65762202c6a6d">
+  <source>loading audio...</source>
+  <target>Chargement audio en cours...</target>
+</trans-unit>
+<trans-unit id="se83f8b260b548b25">
+  <source>unable to load this audio</source>
+  <target>Impossible de charger ce fichier audio</target>
+</trans-unit>
+<trans-unit id="s9cc09ba5ee551310">
+  <source>No audio track available</source>
+  <target>Aucune piste audio disponible</target>
+</trans-unit>
+<trans-unit id="s20d91335dedc941e">
+  <source>something went wrong</source>
+  <target>Une erreur est survenue</target>
+</trans-unit>
+<trans-unit id="s8d4efa71fde7e9be">
+  <source>Subtitles</source>
+  <target>Sous-titres</target>
+</trans-unit>
+<trans-unit id="sd7b61a3aef0fc1ef">
+  <source>Playback speed</source>
+  <target>Vitesse de lecture</target>
+</trans-unit>
+<trans-unit id="s23537b5c9e7af982">
+  <source>Captions</source>
+  <target>Sous-titres</target>
+</trans-unit>
+<trans-unit id="s5d8d37e65cc6bb8b">
+  <source>Audio tracks</source>
+  <target>Pistes audio</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

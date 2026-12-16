@@ -32,7 +32,7 @@
 </trans-unit>
 <trans-unit id="s72727be0c6714699">
   <source>waiting for video upload...</source>
-  <target>waiting for video upload...</target>
+  <target>Waiting for video upload...</target>
 </trans-unit>
 <trans-unit id="s793e20d967a669bd">
   <source>processing video...</source>
@@ -53,6 +53,74 @@
 <trans-unit id="scdf6717ee939dc80">
   <source>unable to load this video</source>
   <target>Unable to load this video</target>
+</trans-unit>
+<trans-unit id="s711d047dea682c1a">
+  <source>Audio Track</source>
+  <target>Audio Track</target>
+</trans-unit>
+<trans-unit id="s3b4f8f43d5588d51">
+  <source>Audio Adjustments</source>
+  <target>Audio Adjustments</target>
+</trans-unit>
+<trans-unit id="s3fdc6fab27f15447">
+  <source>Reduce Loud Sounds</source>
+  <target>Reduce Loud Sounds</target>
+</trans-unit>
+<trans-unit id="sf0cef937805c36a3">
+  <source>Could not load videos.</source>
+  <target>Could not load videos.</target>
+</trans-unit>
+<trans-unit id="scd1dd6ff53d0d01a">
+  <source>Try again</source>
+  <target>Try again</target>
+</trans-unit>
+<trans-unit id="sd635b53e40b0eb61">
+  <source>Loading videos…</source>
+  <target>Loading videos…</target>
+</trans-unit>
+<trans-unit id="sb4942c8563d01d6a">
+  <source>audio failed to process</source>
+  <target>Audio failed to process</target>
+</trans-unit>
+<trans-unit id="s81f7611acc53fea6">
+  <source>preparing your audio...</source>
+  <target>Preparing your audio...</target>
+</trans-unit>
+<trans-unit id="s9e85800d3700e31c">
+  <source>Track</source>
+  <target>Track</target>
+</trans-unit>
+<trans-unit id="s1ee65762202c6a6d">
+  <source>loading audio...</source>
+  <target>Loading audio...</target>
+</trans-unit>
+<trans-unit id="se83f8b260b548b25">
+  <source>unable to load this audio</source>
+  <target>Unable to load this audio</target>
+</trans-unit>
+<trans-unit id="s9cc09ba5ee551310">
+  <source>No audio track available</source>
+  <target>No audio track available</target>
+</trans-unit>
+<trans-unit id="s20d91335dedc941e">
+  <source>something went wrong</source>
+  <target>Something went wrong</target>
+</trans-unit>
+<trans-unit id="s8d4efa71fde7e9be">
+  <source>Subtitles</source>
+  <target>Subtitles</target>
+</trans-unit>
+<trans-unit id="sd7b61a3aef0fc1ef">
+  <source>Playback speed</source>
+  <target>Playback speed</target>
+</trans-unit>
+<trans-unit id="s23537b5c9e7af982">
+  <source>Captions</source>
+  <target>Captions</target>
+</trans-unit>
+<trans-unit id="s5d8d37e65cc6bb8b">
+  <source>Audio tracks</source>
+  <target>Audio tracks</target>
 </trans-unit>
 </body>
 </file>

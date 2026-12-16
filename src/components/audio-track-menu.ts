@@ -8,6 +8,8 @@ import { MediaChromeMenuButton } from 'media-chrome/dist/menu/media-chrome-menu-
 import { t } from 'media-chrome/dist/utils/i18n.js';
 import { globalThis as serverSafeGlobal } from 'media-chrome/dist/utils/server-safe-globals.js';
 
+import { msg } from '../utils/localization';
+
 type LoudSoundsOption = { enabled: boolean; toggle: () => void; showTracks: boolean };
 
 type AudioTrackOption = {
@@ -106,7 +108,7 @@ export class MaveAudioTrackMenu extends MediaChromeMenu {
       slot.append(title);
     };
     const tracks = this.#loudSounds && !this.#loudSounds.showTracks ? [] : this.#tracks;
-    if (this.#loudSounds && tracks.length) section('audio-track', 'Audio Track');
+    if (this.#loudSounds && tracks.length) section('audio-track', msg('Audio Track'));
     for (const track of tracks) {
       const item = createMenuItem({
         type: 'radio',
@@ -121,10 +123,10 @@ export class MaveAudioTrackMenu extends MediaChromeMenu {
 
     this.#toggle = undefined;
     if (this.#loudSounds) {
-      section('audio-adjustments', 'Audio Adjustments');
+      section('audio-adjustments', msg('Audio Adjustments'));
       const item = createMenuItem({
         type: 'checkbox',
-        text: 'Reduce Loud Sounds',
+        text: msg('Reduce Loud Sounds'),
         value: 'reduce-loud-sounds',
         checked: this.#loudSounds.enabled,
       });
