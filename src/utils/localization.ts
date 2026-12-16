@@ -70,11 +70,16 @@ export const localization = configureLocalization({
   },
 });
 
+export function playerLanguage() {
+  const locale = localization.getLocale();
+  return locale === 'default' ? 'en' : locale;
+}
+
 let localizationReady = true;
 
 export class LanguageController {
   private host: ReactiveControllerHost;
-  private _locale: string;
+  private _locale?: string;
 
   get loaded() {
     return localizationReady;
@@ -95,18 +100,18 @@ export class LanguageController {
   }
 
   set locale(value: string | undefined) {
-    const locale = value || SOURCE_LOCALE;
+    // Lit and Media Chrome share one language across the page. A component
+    // without an explicit locale should inherit the active language.
+    if (!value && !this._locale) return;
+    const base = value?.toLowerCase().split('-')[0];
+    const locale = base && Object.hasOwn(localeLoaders, base) ? base : SOURCE_LOCALE;
 
-    if (this._locale !== locale) {
+    if (this._locale !== locale || localization.getLocale() !== locale) {
+      this._locale = locale;
       try {
-        void localization
-          .setLocale(locale)
-          .then(() => {
-            this._locale = locale;
-          })
-          .catch((err) => {
-            console.error(`[mave-player]: failed to set locale ${locale}`, err);
-          });
+        void localization.setLocale(locale).catch((err) => {
+          console.error(`[mave-player]: failed to set locale ${locale}`, err);
+        });
       } catch (err) {
         console.error(`[mave-player]: failed to set locale ${locale}`, err);
       }

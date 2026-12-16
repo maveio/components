@@ -1,6 +1,7 @@
 import 'media-chrome';
 import 'media-chrome/media-poster-image';
 import 'media-chrome/menu';
+import '../utils/media-locales';
 import './audio-track-menu';
 import './captions-menu-button';
 
@@ -31,7 +32,12 @@ import {
   playableAudioTracks,
   waveformPeaks,
 } from '../utils/audio';
-import { LanguageController, localized, msg } from '../utils/localization';
+import {
+  LanguageController,
+  localized,
+  msg,
+  playerLanguage,
+} from '../utils/localization';
 import { LoudSounds } from '../utils/loud_sounds';
 import { MaveElement } from '../utils/mave_element';
 import { subtitleCueContent } from '../utils/subtitle_cues';
@@ -2853,7 +2859,7 @@ export class Player extends MaveElement {
       this._nativeAudioTrackIdMap.set(id, track);
 
       const language = track.language?.trim() || undefined;
-      const label = track.label?.trim() || language || `Track ${index + 1}`;
+      const label = track.label?.trim() || language || `${msg('Track')} ${index + 1}`;
 
       return {
         id,
@@ -2879,7 +2885,7 @@ export class Player extends MaveElement {
       const label =
         labelCandidate ||
         (typeof language === 'string' && language.trim()) ||
-        `Track ${index + 1}`;
+        `${msg('Track')} ${index + 1}`;
       const isEnabled =
         activeId != null ? rawId === activeId : (track?.default ?? index === 0);
 
@@ -3354,7 +3360,7 @@ export class Player extends MaveElement {
           ${msg('No audio track available')}
         </p>`;
       }
-      return staticHtml`<theme-${unsafeStatic(this._themeLoaded)}
+      return staticHtml`<theme-${unsafeStatic(this._themeLoaded)} lang=${playerLanguage()}
         style=${this.styles}
         audio
         .type=${this.audioOptions?.type}
@@ -3380,7 +3386,7 @@ export class Player extends MaveElement {
 
     // Use our poster overlay/background only. Safari can briefly paint a native
     // video poster at its intrinsic size between play() and the first frame.
-    return staticHtml`<theme-${unsafeStatic(this._themeLoaded)} style=${this.styles}>
+    return staticHtml`<theme-${unsafeStatic(this._themeLoaded)} lang=${playerLanguage()} style=${this.styles}>
       <video
         @click=${this.#requestPlay}
         playsinline

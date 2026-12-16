@@ -127,6 +127,20 @@ Once you have uploaded your first video you can show your videos in different fo
 
 You can either change the settings through our interface or provide it as attributes. To learn which attributes you can use to change the appearance of your player, go to [our docs](https://docs.mave.io).
 
+### Player language
+
+Set `locale` on a player to translate the built-in controls and status messages.
+Supported languages are English (`en`, default), Dutch (`nl`), German (`de`) and
+French (`fr`). Regional tags such as `de-AT` use the base language.
+
+```html
+<mave-player embed="{embed id}" locale="de"></mave-player>
+```
+
+The components share one language per page. Changing the attribute updates
+existing players, including audio players. Subtitle and audio track names
+stay as supplied, and the language setting does not select a different track.
+
 ### Private playback
 
 Pass a playback JWT with the `token` attribute:

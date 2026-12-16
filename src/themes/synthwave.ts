@@ -1,6 +1,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 
+import { keyed } from 'lit/directives/keyed.js';
+
+import { msg } from '../utils/localization';
 import { createAudioTheme } from './audio';
 import { subtitleHeadingStyles } from './subtitle-heading';
 
@@ -589,13 +592,18 @@ export function build(name, LitElement, html, css) {
     render() {
       if (this.audio) return this.renderAudio();
       return html`
-        <media-controller novolumepref nomutedpref nosubtitleslangpref>
+        <media-controller
+          lang=${this.lang || 'en'}
+          novolumepref
+          nomutedpref
+          nosubtitleslangpref
+        >
           <div class="subtitles" noautohide>
-            <div id="subtitles_text">subtitles</div>
+            <div id="subtitles_text"></div>
           </div>
           <slot name="media" slot="media"></slot>
           <slot name="poster" slot="poster"></slot>
-          <media-time-range></media-time-range>
+          ${keyed(this.lang, html`<media-time-range></media-time-range>`)}
           <div slot="centered-chrome">
             <media-play-button>
               <div slot="play">
@@ -624,7 +632,7 @@ export function build(name, LitElement, html, css) {
             class="mave-gradient-bottom"
             style="position: absolute; bottom: 0; width: 100%; height: 25%; background: linear-gradient(0deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 100%); pointer-events: none;"
           ></div>
-          ${this.renderControls()}
+          ${this.localizedControls()}
         </media-controller>
       `;
     }
@@ -764,7 +772,7 @@ export function build(name, LitElement, html, css) {
           </div>
         </mave-captions-menu-button>
         <media-captions-menu hidden anchor="mave-captions">
-          <span slot="header">Subtitles</span>
+          <span slot="header">${msg('Subtitles')}</span>
         </media-captions-menu>
         <mave-audio-track-menu hidden anchor="mave-audio-tracks"></mave-audio-track-menu>
         <mave-audio-track-menu-button id="mave-audio-tracks" aria-expanded="false">
@@ -800,21 +808,21 @@ export function build(name, LitElement, html, css) {
         </media-settings-menu-button>
         <media-settings-menu hidden anchor="mave-settings">
           <media-settings-menu-item style="display: var(--playbackrate-display, flex);">
-            <span>Playback speed</span>
+            <span>${msg('Playback speed')}</span>
             <media-playback-rate-menu slot="submenu" hidden></media-playback-rate-menu>
           </media-settings-menu-item>
           <media-settings-menu-item
             style="display: var(--mave-captions-menu-button-display, flex);"
           >
-            <span>Captions</span>
+            <span>${msg('Captions')}</span>
             <media-captions-menu slot="submenu" hidden>
-              <span slot="title">Subtitles</span>
+              <span slot="title">${msg('Subtitles')}</span>
             </media-captions-menu>
           </media-settings-menu-item>
           <media-settings-menu-item
             style="display: var(--media-audio-track-menu-button-display, none);"
           >
-            <span>Audio tracks</span>
+            <span>${msg('Audio tracks')}</span>
             <mave-audio-track-menu slot="submenu" hidden></mave-audio-track-menu>
           </media-settings-menu-item>
         </media-settings-menu>
