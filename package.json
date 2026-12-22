@@ -138,7 +138,7 @@
     "tsup": "^9.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-native": "npm:typescript@^7.0.2",
-    "vite": "^8.3.5",
+    "vite": "^8.3.8",
     "vitest": "^5.0.5",
     "vue": "^3.5.44"
   },
@@ -162,6 +162,9 @@
     "tus-js-client": "^4.3.1"
   },
   "overrides": {
+    "@lit/localize-tools": {
+      "parse5": "^8.1.1"
+    },
     "esbuild": "$esbuild",
     "shell-quote": "^1.8.4"
   }
