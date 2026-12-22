@@ -5,11 +5,15 @@ import { MediaUIEvents } from 'media-chrome/dist/constants.js';
 import '../src/components/player';
 import { Config } from '../src/config';
 
+let intersect: (entries: { target: Element; isIntersecting: boolean }[]) => void;
 vi.mock('../src/themes/loader', () => ({
   ThemeLoader: { get: vi.fn(async () => ({ name: 'player-test' })) },
 }));
 vi.mock('@lit-labs/observers/intersection-controller.js', () => ({
   IntersectionController: class {
+    constructor(_host: unknown, options: { callback: typeof intersect }) {
+      intersect = options.callback;
+    }
     observe() {}
     unobserve() {}
   },
@@ -19,10 +23,12 @@ const originalCdn = { ...Config.cdn };
 const originalApi = { ...Config.api };
 const originalMetrics = { ...Config.metrics };
 let filetype = 'mp4';
+let settings: Record<string, unknown>;
 let subtitleTracks: { language: string; label: string; path: string }[] = [];
 
 beforeEach(() => {
   filetype = 'mp4';
+  settings = { controls: 'full', poster: null, loop: false };
   subtitleTracks = [];
   Config.cdn.endpoint = 'https://cdn.example.test';
   Config.api.endpoint = 'https://api.example.test/api/v1';
@@ -37,7 +43,11 @@ beforeEach(() => {
         new Response(
           JSON.stringify({
             name: 'Playback',
-            settings: { controls: 'full', poster: null, loop: false },
+            settings,
+            poster:
+              settings.poster === 'custom'
+                ? { renditions: [{ type: 'custom_thumbnail', container: 'jpg' }] }
+                : undefined,
             video: {
               filetype,
               audio: true,
@@ -84,6 +94,67 @@ async function mount() {
   );
   return player;
 }
+
+it('keeps explicit player attributes when saved settings arrive', async () => {
+  settings = {
+    controls: 'big',
+    loop: true,
+    poster: 'custom',
+  };
+  document.body.innerHTML = `
+    <mave-player embed="aaaaabbbbbccccc" loop="false" poster="12.5"
+      controls="play time"></mave-player>`;
+  const player = document.querySelector('mave-player')!;
+  await vi.waitFor(() => expect(player.shadowRoot?.querySelector('video')).toBeTruthy());
+  const theme = player.shadowRoot!.querySelector<HTMLElement>('theme-player-test')!;
+  expect(player.shadowRoot!.querySelector('video')!.loop).toBe(false);
+  expect(player.poster).toContain('?time=12.5');
+  expect(theme.style.getPropertyValue('--big-button-display')).toBe('none');
+  expect(theme.style.getPropertyValue('--media-control-bar-display')).toBe('flex');
+});
+
+it('disables a saved loop for audio-only playback', async () => {
+  settings.loop = true;
+  filetype = 'mp3';
+  document.body.innerHTML =
+    '<mave-player embed="aaaaabbbbbccccc" loop="false"></mave-player>';
+  const player = document.querySelector('mave-player')!;
+  await vi.waitFor(() =>
+    expect(player.shadowRoot?.querySelector('audio')?.loop).toBe(false),
+  );
+});
+
+it('keeps saved settings when player attributes are absent', async () => {
+  settings = { controls: 'big', loop: true, poster: 6 };
+  const player = await mount();
+  const theme = player.shadowRoot!.querySelector<HTMLElement>('theme-player-test')!;
+  expect(player.shadowRoot!.querySelector('video')!.loop).toBe(true);
+  expect(player.poster).toContain('?time=6');
+  expect(theme.style.getPropertyValue('--big-button-display')).toBe('flex');
+});
+
+it.each([true, false])(
+  'respects autoplay overrides on visibility changes (disabled: %s)',
+  async (disabled) => {
+    settings.autoplay = 'on_show';
+    const player = document.createElement('mave-player');
+    player.embed = 'aaaaabbbbbccccc';
+    if (disabled) player.setAttribute('autoplay', 'false');
+    document.body.append(player);
+    await vi.waitFor(() =>
+      expect(player.shadowRoot?.querySelector('video')).toBeTruthy(),
+    );
+    const video = player.shadowRoot!.querySelector('video')!;
+    const play = vi.spyOn(video, 'play').mockResolvedValue();
+    intersect([{ target: player, isIntersecting: true }]);
+    if (disabled) {
+      expect(video.muted).toBe(false);
+      expect(play).not.toHaveBeenCalled();
+    } else {
+      await vi.waitFor(() => expect(play).toHaveBeenCalled());
+    }
+  },
+);
 
 it('plays private media with an HTML token attribute and accepts a refreshed token', async () => {
   document.body.innerHTML =

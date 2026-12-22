@@ -144,7 +144,7 @@ export class Player extends MaveElement {
   @property() subtitles?: string | [string];
   @property({ attribute: 'active-subtitle' }) active_subtitle?: string;
   @property() height?: string;
-  @property() autoplay?: 'always' | 'lazy' | 'true';
+  @property() autoplay?: 'always' | 'lazy' | 'true' | 'false';
   @property() color?: string;
   @property() opacity?: string;
 
@@ -265,6 +265,7 @@ export class Player extends MaveElement {
     }
 
     if (this.#hasPosterValue(this._poster) && this.#isTimecodePoster(this._poster)) {
+      if (this.hasAttribute('poster')) return this.#timecodePoster(this._poster);
       return this.#posterFile('custom_thumbnail') || this.#timecodePoster(this._poster);
     }
 
@@ -2039,11 +2040,7 @@ export class Player extends MaveElement {
   }
 
   #hasLazyAutoplay() {
-    return (
-      this.autoplay === 'lazy' ||
-      this.autoplay === 'true' ||
-      this._embedObj?.settings.autoplay == 'on_show'
-    );
+    return this.autoplay === 'lazy' || this.autoplay === 'true';
   }
 
   #shouldAutoplayNow() {
@@ -2152,7 +2149,9 @@ export class Player extends MaveElement {
       this.#clearSubtitleLayout();
       this.loadTheme();
     }
-    this.poster = this._embedObj.settings.poster;
+    if (!this.hasAttribute('poster')) {
+      this.poster = this._embedObj.settings.poster;
+    }
     this.#preparePoster();
     this.#updateLoadingState();
 
@@ -3040,7 +3039,8 @@ export class Player extends MaveElement {
 
     if (
       this.controls.includes('big') ||
-      (this._embedObj?.settings.controls == 'big' &&
+      (!hasAuthorControls &&
+        this._embedObj?.settings.controls == 'big' &&
         !this.controls.includes('full') &&
         !this.controls.includes('none'))
     ) {
@@ -3375,7 +3375,7 @@ export class Player extends MaveElement {
       >
         <audio
           aria-label=${this.audioOptions?.title || this._embedObj.name || 'Audio'}
-          ?loop=${this.loop || this._embedObj.settings.loop}
+          ?loop=${this.loop}
           preload=${shouldLoadMedia ? 'metadata' : 'none'}
           ${ref(this.#handleVideo)}
           slot="media"
@@ -3391,7 +3391,7 @@ export class Player extends MaveElement {
         @click=${this.#requestPlay}
         playsinline
         x-webkit-airplay="allow"
-        ?loop=${this.loop || this._embedObj.settings.loop}
+        ?loop=${this.loop}
         preload=${shouldLoadMedia ? nothing : 'none'}
         width=${videoDimensions.width}
         height=${videoDimensions.height}
